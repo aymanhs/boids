@@ -33,60 +33,72 @@
       </section>
 
       <aside class="panel" aria-label="Simulation controls">
-        <div class="panel-heading">
-          <div><p class="eyebrow">THE SIMULATION</p><h2>Flock controls</h2></div>
-          <span class="panel-icon" aria-hidden="true">⌁</span>
-        </div>
-        <p class="panel-copy">Adjust the rules, watch the flock respond.</p>
-        <div class="divider"></div>
-        <div class="population">
-          <div><span class="control-label">Population</span><small>birds in the flock</small></div>
-          <strong id="population">1,000 <span>birds</span></strong>
-        </div>
-        <div class="follow-controls">
-          <span id="follow-status" role="status">Following flock</span>
-          <button id="follow-flock" class="mode-button" type="button" disabled>Follow flock</button>
-        </div>
-        <div class="divider"></div>
-        <div class="world-controls">
-          <div class="takeoff-heading"><span class="control-label">Food &amp; threats</span><span id="marker-count">0 food · 0 threats</span></div>
+        <details id="controls-panel" open>
+          <summary class="panel-heading">
+            <h2><span class="eyebrow">THE SIMULATION</span>Flock controls</h2>
+            <span class="panel-icon" aria-hidden="true"></span>
+          </summary>
+          <p class="panel-copy">Adjust the rules, watch the flock respond.</p>
           <div class="buttons">
-            <button id="place-target" class="mode-button" type="button" aria-pressed="false" title="Place food for nearby birds">Place food</button>
-            <button id="place-threat" class="mode-button" type="button" aria-pressed="false" title="Place a predator that hunts the flock">Place threat</button>
-            <button id="clear-markers" class="mode-button" type="button" disabled>Clear</button>
+            <button id="pause" class="primary" type="button">Ⅱ &nbsp; Pause simulation</button>
+            <button id="reset" class="secondary" type="button" aria-label="Reset flock" title="Reset flock">↻</button>
           </div>
-          <p id="place-status" class="placement-status" role="status">Choose food or a threat, then click the ground.</p>
-          <label class="marker-select-label" for="marker-select">Adjust threat
-            <select id="marker-select" disabled>
-              <option value="">New threat</option>
-            </select>
-          </label>
-          <label class="marker-height-label" for="marker-height">Threat height above ground <output id="marker-height-value">35</output></label>
-          <input id="marker-height" type="range" min="5" max="200" step="1" value="35">
-        </div>
-        <div class="divider"></div>
-        <div class="sliders">
-          <label for="separation"><span>Separation <output id="separation-value"></output></span><small>Give each other space</small></label>
-          <input id="separation" type="range" min="0" max="3" step="0.05">
-          <label for="alignment"><span>Alignment <output id="alignment-value"></output></span><small>Steer in the same direction</small></label>
-          <input id="alignment" type="range" min="0" max="3" step="0.05">
-          <label for="cohesion"><span>Cohesion <output id="cohesion-value"></output></span><small>Stay close to the group</small></label>
-          <input id="cohesion" type="range" min="0" max="3" step="0.05">
-          <label for="speed"><span>Flight speed <output id="speed-value"></output></span><small>The pace of the flock</small></label>
-          <input id="speed" type="range" min="5" max="30" step="1">
-        </div>
-        <div class="buttons">
-          <button id="pause" class="primary" type="button">Ⅱ &nbsp; Pause simulation</button>
-          <button id="reset" class="secondary" type="button" aria-label="Reset flock" title="Reset flock">↻</button>
-        </div>
-        <div class="takeoff-controls">
-          <div class="takeoff-heading"><span class="control-label">Takeoff</span><span id="ground-count">0 on ground</span></div>
-          <div class="buttons">
-            <button id="start-mode" class="mode-button" type="button">Start on ground</button>
-            <button id="takeoff" class="mode-button" type="button" disabled>Start takeoff</button>
+          <div class="follow-controls">
+            <span id="follow-status" role="status">Following flock</span>
+            <button id="follow-flock" class="mode-button" type="button" disabled>Follow flock</button>
           </div>
-        </div>
-        <p class="panel-foot"><span></span> Changes take effect instantly</p>
+          <details class="control-section" open>
+            <summary><span class="control-label">Population</span><strong id="population">1,000 <span>birds</span></strong></summary>
+            <form id="population-form" class="population-form">
+              <label for="population-input">Set population (1–2,000)</label>
+              <div class="buttons">
+                <input id="population-input" type="number" min="1" max="2000" step="1" required>
+                <button class="mode-button" type="submit">Apply</button>
+              </div>
+            </form>
+          </details>
+          <details class="control-section">
+            <summary><span class="control-label">Food &amp; threats</span><span id="marker-count">0 food · 0 threats</span></summary>
+            <div class="world-controls">
+              <div class="buttons">
+                <button id="place-target" class="mode-button" type="button" aria-pressed="false" title="Place food for nearby birds">Place food</button>
+                <button id="place-threat" class="mode-button" type="button" aria-pressed="false" title="Place a predator that hunts the flock">Place threat</button>
+                <button id="clear-markers" class="mode-button" type="button" disabled>Clear</button>
+              </div>
+              <p id="place-status" class="placement-status" role="status">Choose food or a threat, then click the ground.</p>
+              <label class="marker-select-label" for="marker-select">Adjust threat
+                <select id="marker-select" disabled>
+                  <option value="">New threat</option>
+                </select>
+              </label>
+              <label class="marker-height-label" for="marker-height">Threat height above ground <output id="marker-height-value">35</output></label>
+              <input id="marker-height" type="range" min="5" max="200" step="1" value="35">
+            </div>
+          </details>
+          <details class="control-section">
+            <summary><span class="control-label">Flocking rules</span></summary>
+            <div class="sliders">
+              <label for="separation"><span>Separation <output id="separation-value"></output></span><small>Give each other space</small></label>
+              <input id="separation" type="range" min="0" max="3" step="0.05">
+              <label for="alignment"><span>Alignment <output id="alignment-value"></output></span><small>Steer in the same direction</small></label>
+              <input id="alignment" type="range" min="0" max="3" step="0.05">
+              <label for="cohesion"><span>Cohesion <output id="cohesion-value"></output></span><small>Stay close to the group</small></label>
+              <input id="cohesion" type="range" min="0" max="3" step="0.05">
+              <label for="speed"><span>Flight speed <output id="speed-value"></output></span><small>The pace of the flock</small></label>
+              <input id="speed" type="range" min="5" max="30" step="1">
+            </div>
+          </details>
+          <details class="control-section">
+            <summary><span class="control-label">Takeoff</span><span id="ground-count">0 on ground</span></summary>
+            <div class="takeoff-controls">
+              <div class="buttons">
+                <button id="start-mode" class="mode-button" type="button">Start on ground</button>
+                <button id="takeoff" class="mode-button" type="button" disabled>Start takeoff</button>
+              </div>
+            </div>
+          </details>
+          <p class="panel-foot"><span></span> Changes take effect instantly</p>
+        </details>
       </aside>
 
       <div class="bottom">

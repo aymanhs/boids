@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import { FLIGHT_RADIUS, createBoids, createTarget, createThreat, readOptions, startTakeoff, stepBoids, terrainHeight } from './simulation.js';
+import { FLIGHT_RADIUS, MAX_BOIDS, createBoids, createTarget, createThreat, readOptions, resizeBoids, startTakeoff, stepBoids, terrainHeight } from './simulation.js';
 
 const container = document.querySelector('#scene');
 const error = document.querySelector('#error');
@@ -341,10 +341,10 @@ function start() {
     wingWeights[i] = Math.max(0, (Math.abs(positions.getX(i)) - 0.25) / 1.75);
   }
   birdGeometry.setAttribute('wingWeight', new THREE.BufferAttribute(wingWeights, 1));
-  const phases = new Float32Array(settings.count);
+  const phases = new Float32Array(MAX_BOIDS);
   for (let i = 0; i < phases.length; i++) phases[i] = i * 2.399963;
   birdGeometry.setAttribute('wingPhase', new THREE.InstancedBufferAttribute(phases, 1));
-  const flying = new THREE.InstancedBufferAttribute(new Float32Array(settings.count), 1);
+  const flying = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BOIDS), 1);
   flying.setUsage(THREE.DynamicDrawUsage);
   birdGeometry.setAttribute('wingFlying', flying);
 
@@ -367,7 +367,7 @@ function start() {
   const birds = new THREE.InstancedMesh(
     birdGeometry,
     birdMaterial,
-    settings.count,
+    MAX_BOIDS,
   );
   birds.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   birds.customDepthMaterial.onBeforeCompile = animateWings;
@@ -470,21 +470,20 @@ function start() {
   const population = document.querySelector('#population');
   const takeoffButton = document.querySelector('#takeoff');
   const startModeButton = document.querySelector('#start-mode');
-  const previousPositions = new Float64Array(settings.count * 3);
-  const previousVelocities = new Float64Array(settings.count * 3);
+  const previousPositions = new Float64Array(MAX_BOIDS * 3);
+  const previousVelocities = new Float64Array(MAX_BOIDS * 3);
   let displayAlpha = 1;
   let displayedPopulation = -1;
-  const rememberBirds = () => {
-    boids.forEach((boid) => {
-      const offset = boid.id * 3;
-      previousPositions[offset] = boid.position.x;
-      previousPositions[offset + 1] = boid.position.y;
-      previousPositions[offset + 2] = boid.position.z;
-      previousVelocities[offset] = boid.velocity.x;
-      previousVelocities[offset + 1] = boid.velocity.y;
-      previousVelocities[offset + 2] = boid.velocity.z;
-    });
+  const rememberBird = (boid) => {
+    const offset = boid.id * 3;
+    previousPositions[offset] = boid.position.x;
+    previousPositions[offset + 1] = boid.position.y;
+    previousPositions[offset + 2] = boid.position.z;
+    previousVelocities[offset] = boid.velocity.x;
+    previousVelocities[offset + 1] = boid.velocity.y;
+    previousVelocities[offset + 2] = boid.velocity.z;
   };
+  const rememberBirds = () => boids.forEach(rememberBird);
   rememberBirds();
   const updateBirds = () => {
     if (followed?.type === 'bird' && !boids.includes(followed.entity)) setFollow(null);
@@ -530,6 +529,20 @@ function start() {
     groundCount.textContent = `${grounded.toLocaleString()} on ground`;
     takeoffButton.disabled = paused || grounded === 0;
   };
+
+  const populationInput = document.querySelector('#population-input');
+  populationInput.value = settings.count;
+  document.querySelector('#population-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const count = Number(populationInput.value);
+    const added = resizeBoids(boids, count, settings.seed, startOnGround);
+    added.forEach(rememberBird);
+    settings.count = count;
+    const url = new URL(location.href);
+    url.searchParams.set('count', count);
+    history.replaceState(null, '', url);
+    updateBirds();
+  });
 
   for (const name of ['separation', 'alignment', 'cohesion', 'speed']) {
     const input = document.querySelector(`#${name}`);

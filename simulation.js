@@ -17,6 +17,7 @@ export const BIRD_DEFAULTS = Object.freeze({
 
 export const GROUND_CLEARANCE = 1.15;
 export const FLIGHT_RADIUS = 300;
+export const MAX_BOIDS = 2000;
 
 export function readOptions(search = '') {
   const params = new URLSearchParams(search);
@@ -29,7 +30,7 @@ export function readOptions(search = '') {
     return integer ? Math.round(clamped) : clamped;
   };
   return {
-    count: number('count', 1, 2000, true),
+    count: number('count', 1, MAX_BOIDS, true),
     seed: number('seed', 0, 4294967295, true),
     separation: number('separation', 0, 3),
     alignment: number('alignment', 0, 3),
@@ -86,6 +87,26 @@ export function createBoids(count, seed, startOnGround = false) {
     }
     return boid;
   });
+}
+
+export function resizeBoids(boids, count, seed, startOnGround = false) {
+  if (!Number.isInteger(count) || count < 1 || count > MAX_BOIDS) {
+    throw new RangeError(`Population must be an integer from 1 to ${MAX_BOIDS}.`);
+  }
+  if (count <= boids.length) {
+    boids.splice(count);
+    return [];
+  }
+
+  const usedIds = new Set(boids.map((boid) => boid.id));
+  const ids = [];
+  for (let id = 0; ids.length < count - boids.length; id++) {
+    if (!usedIds.has(id)) ids.push(id);
+  }
+  const seeded = createBoids(ids[ids.length - 1] + 1, seed, startOnGround);
+  const added = ids.map((id) => seeded[id]);
+  boids.push(...added);
+  return added;
 }
 
 const CELL = 18;

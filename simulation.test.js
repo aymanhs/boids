@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BIRD_DEFAULTS, FLIGHT_RADIUS, GROUND_CLEARANCE, createBoids, createTarget, createThreat, readOptions, startTakeoff, stepBoids, terrainHeight } from './simulation.js';
+import { BIRD_DEFAULTS, FLIGHT_RADIUS, GROUND_CLEARANCE, MAX_BOIDS, createBoids, createTarget, createThreat, readOptions, resizeBoids, startTakeoff, stepBoids, terrainHeight } from './simulation.js';
 
 const neutralTraits = { speed: 1, separation: 1, alignment: 1, cohesion: 1 };
 
@@ -21,6 +21,38 @@ test('the same seed creates the same readable boid objects', () => {
   for (const bird of flock) {
     for (const value of Object.values(bird.traits)) assert.ok(value >= 0.85 && value <= 1.15);
   }
+});
+
+test('resizing preserves surviving birds and reuses IDs left by catches', () => {
+  const birds = createBoids(5, 42);
+  birds[0].position.x = 123;
+  birds.splice(1, 1);
+  const survivors = [...birds];
+  const added = resizeBoids(birds, 6, 42);
+  assert.deepEqual(birds.slice(0, 4), survivors);
+  survivors.forEach((bird, index) => assert.strictEqual(birds[index], bird));
+  assert.equal(birds[0].position.x, 123);
+  assert.deepEqual(added.map((bird) => bird.id), [1, 5]);
+  assert.deepEqual(added, [createBoids(6, 42)[1], createBoids(6, 42)[5]]);
+  assert.equal(new Set(birds.map((bird) => bird.id)).size, birds.length);
+
+  assert.deepEqual(resizeBoids(birds, 2, 42), []);
+  assert.deepEqual(birds, survivors.slice(0, 2));
+  assert.strictEqual(birds[0], survivors[0]);
+});
+
+test('added birds use the selected ground start mode and population bounds', () => {
+  const birds = createBoids(1, 7);
+  const added = resizeBoids(birds, 3, 7, true);
+  assert.deepEqual(added, createBoids(3, 7, true).slice(1));
+  assert.ok(added.every((bird) => bird.grounded));
+  for (const invalid of [0, MAX_BOIDS + 1, 1.5, NaN]) {
+    assert.throws(() => resizeBoids(birds, invalid, 7), RangeError);
+  }
+  assert.equal(birds.length, 3);
+  resizeBoids(birds, MAX_BOIDS, 7);
+  assert.equal(new Set(birds.map((bird) => bird.id)).size, MAX_BOIDS);
+  assert.ok(birds.every((bird) => bird.id >= 0 && bird.id < MAX_BOIDS));
 });
 
 test('neighbors steer towards one another and movement is independent of array order', () => {
