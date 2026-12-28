@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#dce8df">
+    <meta name="theme-color" content="#b7d7e9">
     <title>Murmuration — a boids study</title>
     <link rel="stylesheet" href="./style.css">
     <script type="importmap">
@@ -26,10 +26,10 @@
         <div class="live"><span></span> LIVE SIMULATION</div>
       </div>
 
-      <section class="intro">
-        <p class="eyebrow"><span></span> AN EXPERIMENT IN EMERGENCE</p>
-        <h1>Out of many,<br><em>one movement.</em></h1>
-        <p>Little decisions, one ever-changing flock. Take a moment and watch them find their way.</p>
+      <section class="performance" aria-label="Performance statistics">
+        <div><span>FPS</span><strong id="fps">—</strong></div>
+        <div title="Average CPU time per boid simulation step"><span>BOIDS / STEP</span><strong id="simulation-time">—</strong></div>
+        <div title="Average CPU time to submit one Three.js render; excludes GPU execution"><span>THREE.JS / FRAME</span><strong id="render-time">—</strong></div>
       </section>
 
       <aside class="panel" aria-label="Simulation controls">
@@ -57,6 +57,13 @@
         <div class="buttons">
           <button id="pause" class="primary" type="button">Ⅱ &nbsp; Pause simulation</button>
           <button id="reset" class="secondary" type="button" aria-label="Reset flock" title="Reset flock">↻</button>
+        </div>
+        <div class="takeoff-controls">
+          <div class="takeoff-heading"><span class="control-label">Takeoff</span><span id="ground-count">0 on ground</span></div>
+          <div class="buttons">
+            <button id="start-mode" class="mode-button" type="button">Start on ground</button>
+            <button id="takeoff" class="mode-button" type="button" disabled>Start takeoff</button>
+          </div>
         </div>
         <p class="panel-foot"><span></span> Changes take effect instantly</p>
       </aside>

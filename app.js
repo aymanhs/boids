@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import { createBoids, readOptions, stepBoids, terrainHeight } from './simulation.js';
+import { createBoids, readOptions, startTakeoff, stepBoids, terrainHeight } from './simulation.js';
 
 const container = document.querySelector('#scene');
 const error = document.querySelector('#error');
@@ -15,16 +15,19 @@ try {
 
 function start() {
   const settings = readOptions(location.search);
-  let boids = createBoids(settings.count, settings.seed);
+  let startOnGround = new URLSearchParams(location.search).get('start') === 'ground';
+  let boids = createBoids(settings.count, settings.seed, startOnGround);
   let paused = false;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#dce9df');
-  scene.fog = new THREE.FogExp2('#dce9df', 0.00155);
+  scene.background = new THREE.Color('#b7d7e9');
+  scene.fog = new THREE.FogExp2('#b7d7e9', 0.00155);
 
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 2000);
   camera.position.set(-90, 110, 220);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setSize(container.clientWidth, container.clientHeight);
@@ -40,29 +43,58 @@ function start() {
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.update();
 
-  scene.add(new THREE.HemisphereLight('#f5f8ee', '#6b8465', 2.2));
-  const sunlight = new THREE.DirectionalLight('#fff5d8', 2);
-  sunlight.position.set(-100, 220, 100);
+  scene.add(new THREE.HemisphereLight('#f5f8ee', '#6b8465', 1.1));
+  const sunlight = new THREE.DirectionalLight('#fff1d2', 2.5);
+  sunlight.castShadow = true;
+  sunlight.shadow.mapSize.set(2048, 2048);
+  Object.assign(sunlight.shadow.camera, { left: -380, right: 380, top: 380, bottom: -380, near: 1, far: 1000 });
+  sunlight.shadow.camera.updateProjectionMatrix();
+  sunlight.shadow.normalBias = 0.08;
   scene.add(sunlight);
+  scene.add(sunlight.target);
 
-  const groundGeometry = new THREE.PlaneGeometry(1400, 1400, 180, 180);
-  groundGeometry.rotateX(-Math.PI / 2);
-  const positions = groundGeometry.attributes.position;
-  const colors = [];
+  const tileSize = 1400;
+  const groundMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const low = new THREE.Color('#718d70');
   const high = new THREE.Color('#a4b899');
   const color = new THREE.Color();
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i), z = positions.getZ(i);
-    const height = terrainHeight(x, z);
-    positions.setY(i, height);
-    const tint = THREE.MathUtils.clamp((height + 40) / 80, 0, 1);
-    color.copy(low).lerp(high, tint);
-    colors.push(color.r, color.g, color.b);
+  const groundTiles = [];
+  for (let x = -1; x <= 1; x++) {
+    for (let z = -1; z <= 1; z++) {
+      const geometry = new THREE.PlaneGeometry(tileSize, tileSize, 140, 140);
+      geometry.rotateX(-Math.PI / 2);
+      geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count * 3), 3));
+      const mesh = new THREE.Mesh(geometry, groundMaterial);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      groundTiles.push({ mesh, x, z });
+    }
   }
-  groundGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  groundGeometry.computeVertexNormals();
-  scene.add(new THREE.Mesh(groundGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })));
+  let groundTileX = null, groundTileZ = null;
+  const updateGround = () => {
+    const tileX = Math.round(camera.position.x / tileSize);
+    const tileZ = Math.round(camera.position.z / tileSize);
+    if (tileX === groundTileX && tileZ === groundTileZ) return;
+    groundTileX = tileX;
+    groundTileZ = tileZ;
+    for (const tile of groundTiles) {
+      const mesh = tile.mesh;
+      mesh.position.set((tileX + tile.x) * tileSize, 0, (tileZ + tile.z) * tileSize);
+      const positions = mesh.geometry.attributes.position;
+      const colors = mesh.geometry.attributes.color;
+      for (let i = 0; i < positions.count; i++) {
+        const height = terrainHeight(positions.getX(i) + mesh.position.x, positions.getZ(i) + mesh.position.z);
+        positions.setY(i, height);
+        color.copy(low).lerp(high, THREE.MathUtils.clamp((height + 40) / 80, 0, 1));
+        colors.setXYZ(i, color.r, color.g, color.b);
+      }
+      positions.needsUpdate = true;
+      colors.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+      mesh.geometry.computeBoundingSphere();
+    }
+  };
+  updateGround();
 
   const birdGeometry = new THREE.SphereGeometry(0.9, 6, 4);
   const birds = new THREE.InstancedMesh(
@@ -72,22 +104,31 @@ function start() {
   );
   birds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   birds.frustumCulled = false;
+  birds.castShadow = true;
   scene.add(birds);
 
   const transform = new THREE.Object3D();
   const center = new THREE.Vector3();
   const shift = new THREE.Vector3();
+  const sunlightOffset = new THREE.Vector3(-260, 180, 120);
+  const groundCount = document.querySelector('#ground-count');
+  const takeoffButton = document.querySelector('#takeoff');
+  const startModeButton = document.querySelector('#start-mode');
   const updateBirds = () => {
     center.set(0, 0, 0);
+    let grounded = 0;
     boids.forEach((boid, i) => {
       const { position: p } = boid;
       transform.position.set(p.x, p.y, p.z);
       transform.updateMatrix();
       birds.setMatrixAt(i, transform.matrix);
       center.add(transform.position);
+      if (boid.grounded) grounded++;
     });
     birds.instanceMatrix.needsUpdate = true;
     center.multiplyScalar(1 / boids.length);
+    groundCount.textContent = `${grounded.toLocaleString()} on ground`;
+    takeoffButton.disabled = paused || grounded === 0;
   };
 
   document.querySelector('#population').innerHTML = `${settings.count.toLocaleString()} <span>birds</span>`;
@@ -111,10 +152,27 @@ function start() {
     paused = !paused;
     pauseButton.textContent = paused ? '▶  Resume simulation' : 'Ⅱ  Pause simulation';
     pauseButton.setAttribute('aria-pressed', String(paused));
+    if (paused) simulationTime.textContent = 'Paused';
+    updateBirds();
   });
-  document.querySelector('#reset').addEventListener('click', () => {
-    boids = createBoids(settings.count, settings.seed);
+  const resetFlock = () => {
+    boids = createBoids(settings.count, settings.seed, startOnGround);
     accumulator = 0;
+    updateBirds();
+  };
+  document.querySelector('#reset').addEventListener('click', resetFlock);
+  startModeButton.addEventListener('click', () => {
+    startOnGround = !startOnGround;
+    startModeButton.textContent = startOnGround ? 'Start in flight' : 'Start on ground';
+    const url = new URL(location.href);
+    if (startOnGround) url.searchParams.set('start', 'ground');
+    else url.searchParams.delete('start');
+    history.replaceState(null, '', url);
+    resetFlock();
+  });
+  startModeButton.textContent = startOnGround ? 'Start in flight' : 'Start on ground';
+  takeoffButton.addEventListener('click', () => {
+    startTakeoff(boids, settings.speed);
     updateBirds();
   });
 
@@ -128,6 +186,24 @@ function start() {
   updateBirds();
   let previous = performance.now();
   let accumulator = 0;
+  const fps = document.querySelector('#fps');
+  const simulationTime = document.querySelector('#simulation-time');
+  const renderTime = document.querySelector('#render-time');
+  let sampleStart = performance.now();
+  let frames = 0;
+  let steps = 0;
+  let simulationMs = 0;
+  let renderMs = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      previous = performance.now();
+      sampleStart = previous;
+      frames = 0;
+      steps = 0;
+      simulationMs = 0;
+      renderMs = 0;
+    }
+  });
   const fixedStep = 1 / 30;
   function animate(now) {
     requestAnimationFrame(animate);
@@ -136,7 +212,10 @@ function start() {
     if (!paused) {
       accumulator += elapsed;
       while (accumulator >= fixedStep) {
+        const start = performance.now();
         stepBoids(boids, settings, fixedStep);
+        simulationMs += performance.now() - start;
+        steps++;
         accumulator -= fixedStep;
       }
       updateBirds();
@@ -145,7 +224,24 @@ function start() {
     controls.target.add(shift);
     camera.position.add(shift);
     controls.update();
+    updateGround();
+    sunlight.target.position.copy(center);
+    sunlight.position.copy(center).add(sunlightOffset);
+    const renderStart = performance.now();
     renderer.render(scene, camera);
+    renderMs += performance.now() - renderStart;
+    frames++;
+    const sampleDuration = performance.now() - sampleStart;
+    if (sampleDuration >= 1000) {
+      fps.textContent = (frames * 1000 / sampleDuration).toFixed(0);
+      simulationTime.textContent = paused ? 'Paused' : steps ? `${(simulationMs / steps).toFixed(1)} ms` : '—';
+      renderTime.textContent = `${(renderMs / frames).toFixed(1)} ms`;
+      sampleStart = performance.now();
+      frames = 0;
+      steps = 0;
+      simulationMs = 0;
+      renderMs = 0;
+    }
   }
   requestAnimationFrame(animate);
 }

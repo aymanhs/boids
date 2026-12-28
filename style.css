@@ -1,6 +1,6 @@
 :root { color: #233b32; font-family: "DM Sans", sans-serif; font-synthesis: none; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #dce8df; }
+body { margin: 0; background: #b7d7e9; }
 main { height: 100vh; height: 100dvh; min-height: 580px; overflow: hidden; position: relative; }
 #scene, #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .topbar { position: absolute; top: 0; left: 0; right: 0; padding: 27px 38px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
@@ -11,13 +11,17 @@ main { height: 100vh; height: 100dvh; min-height: 580px; overflow: hidden; posit
 .brand-text small { display: block; color: #71847b; font-size: 8px; letter-spacing: .13em; margin-top: 5px; }
 .live { background: rgba(248,250,242,.68); border: 1px solid rgba(255,255,255,.65); border-radius: 30px; padding: 10px 13px; font-size: 9px; font-weight: 700; letter-spacing: .13em; color: #5c7467; }
 .live span, .panel-foot span { display: inline-block; width: 6px; height: 6px; margin-right: 7px; background: #79a37b; border-radius: 50%; vertical-align: middle; }
+.performance { position: absolute; top: 96px; left: 38px; display: flex; gap: 20px; padding: 12px 15px; background: rgba(248,250,242,.8); border: 1px solid rgba(255,255,255,.7); border-radius: 5px; }
+.performance div { display: flex; flex-direction: column; gap: 5px; }
+.performance span { color: #748a7f; font-size: 8px; font-weight: 700; letter-spacing: .1em; }
+.performance strong { color: #294438; font-size: 13px; font-variant-numeric: tabular-nums; }
 .intro { position: absolute; top: 19%; left: 6%; width: min(390px, 33vw); pointer-events: none; }
 .eyebrow { color: #778f7e; font-weight: 700; font-size: 9px; letter-spacing: .18em; }
 .intro .eyebrow span { display: inline-block; height: 1px; width: 26px; background: #829987; vertical-align: middle; margin-right: 8px; }
 h1 { margin: 23px 0 16px; font: 400 clamp(40px, 4.5vw, 68px)/1.07 "DM Serif Display", Georgia, serif; letter-spacing: -.035em; color: #1d3b30; }
 h1 em { font-weight: 400; color: #728f78; }
 .intro > p:last-child { color: #61796e; max-width: 290px; font-size: 13px; line-height: 1.8; }
-.panel { position: absolute; top: 50%; right: 4%; transform: translateY(-45%); width: 295px; padding: 24px; background: rgba(250,251,245,.91); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 20px 70px rgba(43,70,53,.12); border-radius: 5px; backdrop-filter: blur(15px); }
+.panel { position: absolute; top: 50%; right: 4%; transform: translateY(-50%); width: 295px; max-height: calc(100% - 130px); overflow-y: auto; padding: 24px; background: rgba(250,251,245,.91); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 20px 70px rgba(43,70,53,.12); border-radius: 5px; backdrop-filter: blur(15px); }
 .panel-heading { display: flex; justify-content: space-between; align-items: center; }
 .panel-heading .eyebrow { margin: 0 0 7px; font-size: 8px; }
 h2 { font: 400 26px/1 "DM Serif Display", Georgia, serif; margin: 0; color: #294438; }
@@ -40,6 +44,12 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .primary:hover { background: #345b44; }
 .secondary { width: 41px; background: #edf1e9; color: #5d7b68; font-size: 21px; }
 .secondary:hover { background: #e0e9dd; }
+.takeoff-controls { border-top: 1px solid #e5eae2; margin-top: 14px; padding-top: 12px; }
+.takeoff-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+#ground-count { color: #78977f; font-size: 10px; }
+.mode-button { flex: 1; background: #edf1e9; color: #466f57; padding: 10px 4px; font-size: 10px; font-weight: 700; }
+.mode-button:hover:not(:disabled) { background: #e0e9dd; }
+.mode-button:disabled { color: #a6b3a8; cursor: not-allowed; }
 .panel-foot { color: #a0aca1; text-align: center; font-size: 9px; margin: 14px 0 0; }
 .bottom { position: absolute; left: 4%; right: 4%; bottom: 30px; display: flex; justify-content: space-between; align-items: end; pointer-events: none; color: #eff5e9; text-shadow: 0 1px 5px rgba(25,55,35,.4); }
 .camera-tip { display: flex; align-items: center; gap: 12px; font-size: 10px; line-height: 1.7; }
@@ -49,14 +59,15 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .landscape-label { text-align: right; font: italic 14px "DM Serif Display", Georgia, serif; }
 .landscape-label span { font: 700 8px "DM Sans", sans-serif; }
 #error { position: absolute; inset: auto 20px 20px; padding: 15px; color: #7e3227; background: #fff5ec; border: 1px solid #cb9589; }
-@media (max-height: 740px) { .panel { padding: 18px; } .sliders { padding-top: 12px; } input[type=range] { margin: 9px 0 12px; } .population { padding: 12px 0; } }
+@media (max-height: 740px) { .panel { padding: 18px; } .sliders { padding-top: 12px; } input[type=range] { margin: 9px 0 12px; } .population { padding: 12px 0; } .takeoff-controls { margin-top: 9px; padding-top: 9px; } }
 @media (max-width: 760px) {
   main { min-height: 720px; }
   .topbar { padding: 20px; }
+  .performance { top: 83px; left: 20px; gap: 15px; }
   .intro { top: 105px; left: 22px; width: 70%; }
   h1 { font-size: 42px; margin: 14px 0 8px; }
   .intro > p:last-child { font-size: 11px; max-width: 240px; }
-  .panel { top: auto; right: 16px; bottom: 58px; transform: none; width: min(270px, calc(100% - 32px)); padding: 16px; }
+  .panel { top: auto; right: 16px; bottom: 58px; transform: none; width: min(270px, calc(100% - 32px)); max-height: calc(100% - 220px); padding: 16px; }
   .panel-copy { margin: 8px 0 10px; }
   .sliders { padding-top: 10px; }
   input[type=range] { margin: 8px 0 10px; }
