@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#dce8df">
+    <title>Murmuration — a boids study</title>
+    <link rel="stylesheet" href="./style.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/addons/": "./vendor/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main>
+      <div id="scene" aria-label="A three-dimensional simulation of flocking birds"></div>
+      <div class="topbar">
+        <a class="brand" href="./" aria-label="Murmuration home">
+          <span class="brand-mark">m<span>.</span></span>
+          <span class="brand-text">MURMURATION <small>A STUDY IN FLOCKING</small></span>
+        </a>
+        <div class="live"><span></span> LIVE SIMULATION</div>
+      </div>
+
+      <section class="intro">
+        <p class="eyebrow"><span></span> AN EXPERIMENT IN EMERGENCE</p>
+        <h1>Out of many,<br><em>one movement.</em></h1>
+        <p>Little decisions, one ever-changing flock. Take a moment and watch them find their way.</p>
+      </section>
+
+      <aside class="panel" aria-label="Simulation controls">
+        <div class="panel-heading">
+          <div><p class="eyebrow">THE SIMULATION</p><h2>Flock controls</h2></div>
+          <span class="panel-icon" aria-hidden="true">⌁</span>
+        </div>
+        <p class="panel-copy">Adjust the rules, watch the flock respond.</p>
+        <div class="divider"></div>
+        <div class="population">
+          <div><span class="control-label">Population</span><small>birds in the flock</small></div>
+          <strong id="population">1,000 <span>birds</span></strong>
+        </div>
+        <div class="divider"></div>
+        <div class="sliders">
+          <label for="separation"><span>Separation <output id="separation-value"></output></span><small>Give each other space</small></label>
+          <input id="separation" type="range" min="0" max="3" step="0.05">
+          <label for="alignment"><span>Alignment <output id="alignment-value"></output></span><small>Steer in the same direction</small></label>
+          <input id="alignment" type="range" min="0" max="3" step="0.05">
+          <label for="cohesion"><span>Cohesion <output id="cohesion-value"></output></span><small>Stay close to the group</small></label>
+          <input id="cohesion" type="range" min="0" max="3" step="0.05">
+          <label for="speed"><span>Flight speed <output id="speed-value"></output></span><small>The pace of the flock</small></label>
+          <input id="speed" type="range" min="5" max="30" step="1">
+        </div>
+        <div class="buttons">
+          <button id="pause" class="primary" type="button">Ⅱ &nbsp; Pause simulation</button>
+          <button id="reset" class="secondary" type="button" aria-label="Reset flock" title="Reset flock">↻</button>
+        </div>
+        <p class="panel-foot"><span></span> Changes take effect instantly</p>
+      </aside>
+
+      <div class="bottom">
+        <div class="camera-tip"><span class="mouse-icon" aria-hidden="true"></span><span><b>TAKE A LOOK AROUND</b><br>Drag to orbit · Scroll to zoom</span></div>
+        <div class="landscape-label"><span>01 / THE LANDSCAPE</span><br>Somewhere, in the open air.</div>
+      </div>
+      <div id="error" role="alert" hidden></div>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
